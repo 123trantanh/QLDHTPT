@@ -1216,7 +1216,7 @@ function renderViol(){
   bindRows(box,'violations',v=>'lỗi "'+v.type+'" của '+v.name+' ('+v.cls+')',v=>startEdit('violations',v));
 }
 function render(){syncView();renderMoves();renderViol();renderRank();updateClassList();renderStu();updateStuHint();renderClubs();
-  if(document.body.classList.contains('in')){renderHome();renderAdmin();renderPH()}}
+    if(document.body.classList.contains('in')){renderHome();renderAdmin();renderPH();renderUp()}}
 
 $('#moveForm').onsubmit=async e=>{
   e.preventDefault();
@@ -1690,7 +1690,7 @@ $('#sClear').onclick=async()=>{
 // =====================================================================
 // ===== GIAO DIỆN QUẢN TRỊ: menu trái, chuyển trang, thông báo nổi =====
 // =====================================================================
-const PAGES={pHome:['tong-quan','Tổng quan'],pPH:['phan-hieu','Phân hiệu'],pViol:['vi-pham','Vi phạm'],pRank:['thi-dua','Thi đua'],pMove:['phong-trao','Phong trào'],pStu:['hoc-sinh','Học sinh'],pClub:['cau-lac-bo','Câu lạc bộ'],pAdmin:['quan-ly','Quản lý']};
+const PAGES={pHome:['tong-quan','Tổng quan'],pPH:['phan-hieu','Phân hiệu'],pViol:['vi-pham','Vi phạm'],pRank:['thi-dua','Thi đua'],pMove:['phong-trao','Phong trào'],pStu:['hoc-sinh','Học sinh'],pClub:['cau-lac-bo','Câu lạc bộ'],pAdmin:['quan-ly','Quản lý'],pUp:['nang-cap','Nâng cấp tài khoản']};
 const TAB_ORDER=['pViol','pRank','pMove','pStu','pClub'];
 let curPage='pHome';
 function pageFromHash(){const h=decodeURIComponent(location.hash.slice(1));return Object.keys(PAGES).find(k=>PAGES[k][0]===h)}
@@ -1703,7 +1703,7 @@ function go(p,replace){
   if(location.hash!==h){try{if(replace)history.replaceState(null,'',h);else location.hash=h}catch(e){}}
   document.title=PAGES[p][1]+' · Quản lý Đội';
   sideOpen(false);
-  if(p==='pHome')renderHome();else if(p==='pPH')renderPH();else if(p==='pRank')renderRank();else if(p==='pStu')renderStu();else if(p==='pClub')renderClubs();else if(p==='pAdmin')renderAdmin();
+  if(p==='pHome')renderHome();else if(p==='pPH')renderPH();else if(p==='pRank')renderRank();else if(p==='pStu')renderStu();else if(p==='pClub')renderClubs();else if(p==='pAdmin')renderAdmin();else if(p==='pUp')renderUp();
   window.scrollTo(0,0);
 }
 addEventListener('hashchange',()=>{if(!document.body.classList.contains('in'))return;const p=pageFromHash();if(p&&p!==curPage)go(p,true)});
