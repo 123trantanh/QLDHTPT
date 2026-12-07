@@ -412,6 +412,16 @@ tr.cur-br td{background:rgba(245,184,0,.14)}
   .ai-box{right:8px;left:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));height:min(600px,calc(100dvh - 16px))}
   body.ai-open .ai-fab{display:none}
 }
+  /* ===== Nâng cấp tài khoản ===== */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.plan{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line2);border-radius:16px;padding:18px;background:var(--card);box-shadow:var(--shadow);min-width:0}
+.plan.cur{border:2px solid #8b5cf6;box-shadow:0 0 0 4px rgba(139,92,246,.15)}
+.plan h3{margin:0;font-size:1.05rem;color:var(--ink)}
+.plan .pr{font-size:1.5rem;font-weight:800;color:var(--ink)}
+.plan .pr small{font-size:.78rem;font-weight:600;color:var(--muted)}
+.plan ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:.88rem;flex:1}
+.plan li::before{content:"✓ ";color:#15803d;font-weight:800}
+.plan .primary{margin-top:6px}
 </style>
 </head>
 <body>
@@ -435,6 +445,7 @@ tr.cur-br td{background:rgba(245,184,0,.14)}
         <button class="nav" data-p="pStu"><span class="ni">👥</span><span class="nt">Học sinh</span></button>
         <button class="nav" data-p="pClub"><span class="ni">🎯</span><span class="nt">Câu lạc bộ</span><em class="nb nb-soft" id="nbClub" hidden></em></button>
         <button class="nav" data-p="pAdmin"><span class="ni">⚙️</span><span class="nt">Quản lý</span></button>
+        <button class="nav" data-p="pUp"><span class="ni">💎</span><span class="nt">Nâng cấp tài khoản</span></button>
       </nav>
       <div class="side-user"><span class="av" id="sideAv">?</span><div><b id="sideName"></b><small id="sideRole"></small></div></div>
     </aside>
@@ -769,6 +780,13 @@ tr.cur-br td{background:rgba(245,184,0,.14)}
             </div>
           </div>
         </section>
+        <section id="pUp" class="page" hidden>
+  <div class="ph"><div><h1>💎 Nâng cấp tài khoản</h1><p>Chọn gói phù hợp với quy mô của phân hiệu đang quản lý.</p></div></div>
+  <div class="ro-note" id="upNote" role="status" hidden>🔒 Chỉ Admin, Tổng phụ trách hoặc tài khoản trường mới được đổi gói.</div>
+  <div class="stats" id="upStats"></div>
+  <div class="plans" id="upPlans"></div>
+  <p class="hint">Bản demo: gói được lưu theo từng phân hiệu trên máy này, chưa tính phí thật.</p>
+</section>
       </div>
     </div>
   </main>
@@ -2295,7 +2313,37 @@ async function makeSampleClubs(){
   if(mem.length)await putMany('clubMembers',mem,m);
   say(m,'Đã tạo 5 câu lạc bộ mẫu'+(mem.length?' với '+mem.length+' thành viên':'')+'.',true);
 }
-
+// ===== NÂNG CẤP TÀI KHOẢN =====
+const PLANS=[
+  {id:'free',ic:'🌱',name:'Cơ bản',price:'Miễn phí',per:'',limit:'500 học sinh',
+   feats:['Sổ vi phạm &amp; thi đua tuần','Quản lý phong trào','Danh sách học sinh (tối đa 500)','Trợ lý AI trả lời nhanh']},
+  {id:'plus',ic:'⭐',name:'Nâng cao',price:'199.000đ',per:'/tháng',limit:'2.000 học sinh',
+   feats:['Mọi tính năng gói Cơ bản','Tối đa 2.000 học sinh','Câu lạc bộ &amp; thành viên','Xuất Excel không giới hạn','Đồng bộ Google Sheets']},
+  {id:'pro',ic:'👑',name:'Toàn trường',price:'499.000đ',per:'/tháng',limit:'Không giới hạn',
+   feats:['Mọi tính năng gói Nâng cao','Nhiều phân hiệu','Không giới hạn học sinh','Trợ lý AI ChatGPT','Hỗ trợ ưu tiên']}
+];
+const PLAN_KEY=()=>'qld_plan_'+curBranch;
+const curPlan=()=>{try{return localStorage.getItem(PLAN_KEY())||'free'}catch(e){return 'free'}};
+function renderUp(){
+  const box=$('#upPlans');if(!box)return;
+  const cur=curPlan(),can=!curRole||isAdmin(),ci=Math.max(0,PLANS.findIndex(p=>p.id===cur));
+  $('#upNote').hidden=can;
+  $('#upStats').innerHTML=statTile('💎','t-p',esc(PLANS[ci].name),'Gói hiện tại')+statTile('🏢','t-o',esc(brLabel(curBranch)),'Áp dụng cho')+statTile('👥','t-b',PLANS[ci].limit,'Giới hạn học sinh');
+  box.innerHTML=PLANS.map((p,i)=>{
+    const on=p.id===cur;
+    return '<div class="plan'+(on?' cur':'')+'"><h3>'+p.ic+' '+esc(p.name)+(on?' <span class="pill t-p">Đang dùng</span>':'')+'</h3>'+
+      '<div class="pr">'+esc(p.price)+'<small>'+esc(p.per)+'</small></div>'+
+      '<ul>'+p.feats.map(f=>'<li>'+f+'</li>').join('')+'</ul>'+
+      '<button type="button" class="primary" data-plan="'+p.id+'"'+(on||!can?' disabled':'')+'>'+(on?'Gói hiện tại':i>ci?'Nâng cấp lên gói này':'Chuyển về gói này')+'</button></div>';
+  }).join('');
+}
+$('#upPlans').onclick=e=>{
+  const b=e.target.closest('[data-plan]');if(!b||b.disabled)return;
+  const p=PLANS.find(x=>x.id===b.dataset.plan);if(!p)return;
+  if(!confirm('Chuyển '+brLabel(curBranch)+' sang gói "'+p.name+'" ('+p.price+p.per+')?'))return;
+  try{localStorage.setItem(PLAN_KEY(),p.id)}catch(err){toast('Không lưu được gói trên máy này.',false);return}
+  toast('Đã chuyển sang gói '+p.name+'.',true);renderUp();
+};
 render();
 if(useApi){
   refresh();
