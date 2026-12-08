@@ -444,6 +444,7 @@ tr.cur-br td{background:rgba(245,184,0,.14)}
         <button class="nav" data-p="pMove"><span class="ni">🚩</span><span class="nt">Phong trào</span><em class="nb" id="nbMove" hidden></em></button>
         <button class="nav" data-p="pStu"><span class="ni">👥</span><span class="nt">Học sinh</span></button>
         <button class="nav" data-p="pClub"><span class="ni">🎯</span><span class="nt">Câu lạc bộ</span><em class="nb nb-soft" id="nbClub" hidden></em></button>
+         <button class="nav" data-p="pReward"><span class="ni">🏅</span><span class="nt">Khen thưởng</span><em class="nb nb-soft" id="nbReward" hidden></em></button>
         <button class="nav" data-p="pAdmin"><span class="ni">⚙️</span><span class="nt">Quản lý</span></button>
         <button class="nav" data-p="pUp"><span class="ni">💎</span><span class="nt">Nâng cấp tài khoản</span></button>
       </nav>
@@ -744,7 +745,36 @@ tr.cur-br td{background:rgba(245,184,0,.14)}
             </div>
           </div>
         </section>
-
+                <!-- ===== KHEN THƯỞNG ===== -->
+        <section id="pReward" class="panel page" hidden>
+          <div class="ph"><div><h1>🏅 Khen thưởng</h1><p>Ghi nhận khen thưởng cho học sinh, thành viên các lớp.</p></div></div>
+          <div class="ro-note" role="status" hidden></div>
+          <div class="cl-warn" id="rwWarn" hidden></div>
+          <div class="stats" id="rwStats"></div>
+          <div class="grid-2">
+            <div class="card" id="rwFormCard">
+              <div class="ch"><h2 id="rwFormTitle">➕ Ghi khen thưởng</h2><button type="button" class="ghost sm" id="rwCancel" hidden>Hủy sửa</button></div>
+              <form id="rwForm" class="row">
+                <div class="field"><label for="rd">Ngày</label><input id="rd" type="date"></div>
+                <div class="field"><label for="rcl">Lớp</label><input id="rcl" placeholder="VD: 9/9 hoặc 8A1" list="cls-list" autocomplete="off"></div>
+                <div class="field full"><label for="rn">Học sinh được khen</label><input id="rn" placeholder="Để trống nếu khen cả lớp" list="rwStuList" autocomplete="off" maxlength="80"><datalist id="rwStuList"></datalist></div>
+                <div class="field full"><label for="rl">Hình thức</label><select id="rl"></select></div>
+                <div class="field full"><label for="rc">Nội dung khen thưởng</label><textarea id="rc" rows="3" maxlength="500" placeholder="VD: Đạt giải Nhất cuộc thi vẽ tranh chào mừng 20/11"></textarea></div>
+                <div class="msg full" id="rwMsg" role="alert"></div>
+                <button class="primary full" type="submit" id="rwSubmit">Lưu khen thưởng</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="ch"><h2>📋 Danh sách khen thưởng</h2><span id="rwSum" class="sum"></span></div>
+              <div class="toolbar">
+                <input id="rwq" type="search" class="view grow" placeholder="🔎 Tìm tên, lớp, nội dung…" aria-label="Tìm khen thưởng">
+                <select id="rwf" class="view" aria-label="Lọc theo hình thức"><option value="">Mọi hình thức</option></select>
+                <button type="button" class="ghost view" id="rwExp">⬇️ Tải Excel</button>
+              </div>
+              <div class="tblwrap" id="rwList"></div>
+            </div>
+          </div>
+        </section>
         <!-- ===== QUẢN LÝ ===== -->
         <section id="pAdmin" class="page" hidden>
           <div class="ph"><div><h1>⚙️ Quản lý</h1><p>Tài khoản, phân quyền, dữ liệu và cấu hình thi đua.</p></div></div>
@@ -901,7 +931,7 @@ $('#logout').onclick=()=>{curRole=null;curAcct=null;whoEdit(false);exitAllEdits(
 // ===== PHÂN QUYỀN =====
 // Mỗi vai trò bản demo được sửa những tab nào (pMove = Phong trào, pViol = Vi phạm, pRank = Thi đua tuần, pStu = Học sinh, pClub = Câu lạc bộ).
 // Tab không có trong danh sách: chỉ xem. Tài khoản trường (đăng nhập tên + mật khẩu): sửa được tất cả, như cũ.
-const ALL_TABS=['pMove','pViol','pRank','pStu','pClub'];
+const ALL_TABS=['pMove','pViol','pRank','pStu','pClub','pReward'];
 const ROLE_PERMS={
   // QUẢN LÝ
   'Tổng phụ trách':              ALL_TABS,
@@ -918,8 +948,9 @@ const ROLE_PERMS={
   'Cờ đỏ trực cổng':             ['pViol','pStu']     // ghi vi phạm + danh sách học sinh
 };
 let curRole=null;
-const TAB_OF={movements:'pMove',violations:'pViol',bonuses:'pRank',students:'pStu',clubs:'pClub',clubMembers:'pClub'};
-const TAB_NAME={pMove:'Phong trào',pViol:'Vi phạm',pRank:'Thi đua tuần',pStu:'Học sinh',pClub:'Câu lạc bộ'};
+  
+const TAB_OF={movements:'pMove',violations:'pViol',bonuses:'pRank',students:'pStu',clubs:'pClub',clubMembers:'pClub',rewards:'pReward'};
+const TAB_NAME={pMove:'Phong trào',pViol:'Vi phạm',pRank:'Thi đua tuần',pStu:'Học sinh',pClub:'Câu lạc bộ',pReward:'Khen thưởng'};
 function canEdit(tab){
   if(!curRole)return true;
   return (ROLE_PERMS[curRole]||[]).includes(tab); // vai trò lạ (không có trong bảng): chỉ xem
@@ -1040,7 +1071,7 @@ $('#forgot').onclick=e=>{e.preventDefault();say($('#msg'),'Liên hệ quản tr�
 
 
 // ===== Báo cáo sau đăng nhập (lưu trên Google Sheets) =====
-const API_URL = 'https://script.google.com/macros/s/AKfycbyUPLUPTJxx4aG2mLh-NoIR1WYJQH4_5ec5z2xRCxb2XDJq76xi0fAbjiQlO-1LQ4AvvQ/exec';                       // <-- DÁN URL Web App (kết thúc bằng /exec) vào đây
+const API_URL = 'https://script.google.com/macros/s/AKfycby39yDREqLKMpZ46VXJW55I8RTh_uPXIzWNG9YvcVVhFmr4vLVChNM-mu1TML_yz6q8Bw/exec';                       // <-- DÁN URL Web App (kết thúc bằng /exec) vào đây
 const API_KEY = 'anh15032012';    // <-- phải GIỐNG hệt SECRET trong Code.gs
 const POLL_MS = 1000;                    // tự tải lại dữ liệu mỗi 10 giây
 
@@ -1068,8 +1099,8 @@ function decBr(x){
 }
 function encBr(x){const o=Object.assign({},x),b=o.branch||DEF_BR;delete o.branch;if(b!==DEF_BR)o.by=String(o.by||'')+' [#'+b+']';return o}
 const inBr=x=>(x.branch||DEF_BR)===curBranch;
-const COLS=['movements','violations','bonuses','students','clubs','clubMembers'];
-const emptyData=()=>({movements:[],violations:[],bonuses:[],students:[],clubs:[],clubMembers:[]});
+const COLS=['movements','violations','bonuses','students','clubs','clubMembers','rewards'];
+const emptyData=()=>({movements:[],violations:[],bonuses:[],students:[],clubs:[],clubMembers:[],rewards:[]});
 let ALL=emptyData();   // toàn bộ dữ liệu mọi phân hiệu
 let data=emptyData();  // chỉ dữ liệu của phân hiệu đang chọn (các màn hình đọc từ đây)
 function syncView(){COLS.forEach(k=>{data[k]=ALL[k].filter(inBr)})}
@@ -1104,7 +1135,9 @@ async function refresh(){
     ALL.bonuses=(j.bonuses||[]).map(decBr).sort((a,b)=>a.id-b.id);
     if(Array.isArray(j.students)){ALL.students=j.students.map(normStu);stuLoaded=true}
     clubApiOk=Array.isArray(j.clubs); // Code.gs cũ chưa có Câu lạc bộ
-    if(clubApiOk){ALL.clubs=j.clubs.map(decBr).sort((a,b)=>a.id-b.id);ALL.clubMembers=(j.clubMembers||[]).map(m=>decBr(Object.assign(m,{club:String(m.club)}))).sort((a,b)=>a.id-b.id)}
+    if(clubApiOk){ALL.clubs=j.clubs.map(decBr).sort((a,b)=>a.id-b.id);ALL.clubMembers=(j.clubMembers||[]).map(m=>decBr(Object.assign(m,{club:String(m.club)}))).sort((a,b)=>a.id-b.id)} 
+    rewardApiOk=Array.isArray(j.rewards); // Code.gs cũ chưa có Khen thưởng
+    if(rewardApiOk)ALL.rewards=j.rewards.map(decBr).sort((a,b)=>a.id-b.id);
     if(j.roles&&typeof j.roles==='object'&&!Array.isArray(j.roles)){roleHolders=j.roles;saveRoleCache();loadBranches();paintHolders();syncWho()}
     if(typeof j.rules==='string'&&document.activeElement!==$('#rl-note')&&!rlDirty)$('#rl-note').value=j.rules;
     render();
@@ -1215,7 +1248,7 @@ function renderViol(){
     :'<div class="empty">'+(r==='day'?'Ngày '+vdate(from)+' chưa có vi phạm nào khớp bộ lọc. 👍':'Không có vi phạm nào khớp bộ lọc.')+'</div>';
   bindRows(box,'violations',v=>'lỗi "'+v.type+'" của '+v.name+' ('+v.cls+')',v=>startEdit('violations',v));
 }
-function render(){syncView();renderMoves();renderViol();renderRank();updateClassList();renderStu();updateStuHint();renderClubs();
+function render(){syncView();renderMoves();renderViol();renderRank();updateClassList();renderStu();updateStuHint();renderClubs();renderRewards();
     if(document.body.classList.contains('in')){renderHome();renderAdmin();renderPH();renderUp()}}
 
 $('#moveForm').onsubmit=async e=>{
@@ -1690,8 +1723,8 @@ $('#sClear').onclick=async()=>{
 // =====================================================================
 // ===== GIAO DIỆN QUẢN TRỊ: menu trái, chuyển trang, thông báo nổi =====
 // =====================================================================
-const PAGES={pHome:['tong-quan','Tổng quan'],pPH:['phan-hieu','Phân hiệu'],pViol:['vi-pham','Vi phạm'],pRank:['thi-dua','Thi đua'],pMove:['phong-trao','Phong trào'],pStu:['hoc-sinh','Học sinh'],pClub:['cau-lac-bo','Câu lạc bộ'],pAdmin:['quan-ly','Quản lý'],pUp:['nang-cap','Nâng cấp tài khoản']};
-const TAB_ORDER=['pViol','pRank','pMove','pStu','pClub'];
+const PAGES={pHome:['tong-quan','Tổng quan'],pPH:['phan-hieu','Phân hiệu'],pViol:['vi-pham','Vi phạm'],pRank:['thi-dua','Thi đua'],pMove:['phong-trao','Phong trào'],pStu:['hoc-sinh','Học sinh'],pClub:['cau-lac-bo','Câu lạc bộ'],pReward:['khen-thuong','Khen thưởng'],pAdmin:['quan-ly','Quản lý'],pUp:['nang-cap','Nâng cấp tài khoản']};
+const TAB_ORDER=['pViol','pRank','pMove','pStu','pClub','pReward'];
 let curPage='pHome';
 function pageFromHash(){const h=decodeURIComponent(location.hash.slice(1));return Object.keys(PAGES).find(k=>PAGES[k][0]===h)}
 function go(p,replace){
@@ -1703,7 +1736,7 @@ function go(p,replace){
   if(location.hash!==h){try{if(replace)history.replaceState(null,'',h);else location.hash=h}catch(e){}}
   document.title=PAGES[p][1]+' · Quản lý Đội';
   sideOpen(false);
-  if(p==='pHome')renderHome();else if(p==='pPH')renderPH();else if(p==='pRank')renderRank();else if(p==='pStu')renderStu();else if(p==='pClub')renderClubs();else if(p==='pAdmin')renderAdmin();else if(p==='pUp')renderUp();
+  if(p==='pHome')renderHome();else if(p==='pPH')renderPH();else if(p==='pRank')renderRank();else if(p==='pStu')renderStu();else if(p==='pClub')renderClubs();else if(p==='pReward')renderRewards();else if(p==='pAdmin')renderAdmin();else if(p==='pAdmin')renderAdmin();else if(p==='pUp')renderUp();
   window.scrollTo(0,0);
 }
 addEventListener('hashchange',()=>{if(!document.body.classList.contains('in'))return;const p=pageFromHash();if(p&&p!==curPage)go(p,true)});
@@ -1740,7 +1773,7 @@ function fillUser(){
 }
 
 // ----- Chế độ sửa dùng chung cho các form -----
-const editing={movements:null,violations:null,bonuses:null,students:null,clubs:null,clubMembers:null};
+const editing={movements:null,violations:null,bonuses:null,students:null,clubs:null,clubMembers:null,rewards:null};
 const typeIdx=(arr,v)=>{const i=arr.findIndex(t=>t[0]===v);return i<0?arr.length-1:i};
 const EDIT_UI={
   movements:{card:'#moveFormCard',title:'#moveFormTitle',btn:'#moveSubmit',cancel:'#moveCancel',msg:'#mmsg',focus:'#mn',
@@ -1766,7 +1799,10 @@ const EDIT_UI={
   clubMembers:{card:'#memFormCard',title:'#memFormTitle',btn:'#memSubmit',cancel:'#memCancel',msg:'#memMsg',focus:'#mnm',
     t:['➕ Thêm thành viên','✏️ Sửa thành viên'],b:['Thêm vào câu lạc bộ','Cập nhật thành viên'],
     fill:x=>{$('#mcl').value=x.cls;fillClubStuList();$('#mnm').value=x.name;$('#mrole').value=CLUB_ROLES.includes(x.role)?x.role:CLUB_ROLES[0]},
-    clear:()=>{$('#mnm').value='';$('#mrole').selectedIndex=0}}
+    clear:()=>{$('#mnm').value='';$('#mrole').selectedIndex=0}},rewards:{card:'#rwFormCard',title:'#rwFormTitle',btn:'#rwSubmit',cancel:'#rwCancel',msg:'#rwMsg',focus:'#rcl',
+    t:['➕ Ghi khen thưởng','✏️ Sửa khen thưởng'],b:['Lưu khen thưởng','Cập nhật khen thưởng'],
+    fill:x=>{$('#rd').value=x.date;$('#rcl').value=x.cls;fillRewardStuList();$('#rn').value=x.name||'';$('#rl').value=levelOf(x.level)[0];$('#rc').value=x.content||''},
+    clear:()=>{$('#rn').value='';$('#rc').value=''}}
 };
 function setEditUI(col,on){
   const u=EDIT_UI[col];
@@ -1785,7 +1821,7 @@ function exitAllEdits(){Object.keys(editing).forEach(exitEdit)}
 Object.keys(EDIT_UI).forEach(col=>{$(EDIT_UI[col].cancel).onclick=()=>{exitEdit(col);$(EDIT_UI[col].msg).textContent=''}});
 
 // ----- Trang Tổng quan -----
-const HOME_APPS=[['pPH','🏢','t-o','Phân hiệu'],['pViol','📝','t-r','Vi phạm'],['pRank','🏆','t-o','Thi đua'],['pMove','🚩','t-b','Phong trào'],['pStu','👥','t-p','Học sinh'],['pClub','🎯','t-p','Câu lạc bộ'],['pAdmin','⚙️','t-c','Quản lý'],['ai','🤖','t-g','Trợ lý AI'],['xlsx','📥','t-b','Excel học sinh']];
+const HOME_APPS=[['pPH','🏢','t-o','Phân hiệu'],['pViol','📝','t-r','Vi phạm'],['pRank','🏆','t-o','Thi đua'],['pMove','🚩','t-b','Phong trào'],['pStu','👥','t-p','Học sinh'],['pClub','🎯','t-p','Câu lạc bộ'],['pReward','🏅','t-o','Khen thưởng'],['pAdmin','⚙️','t-c','Quản lý'],['ai','🤖','t-g','Trợ lý AI'],['xlsx','📥','t-b','Excel học sinh']];
 $('#homeApps').innerHTML=HOME_APPS.map(a=>'<button type="button" class="appb" data-app="'+a[0]+'"><i class="'+a[2]+'">'+a[1]+'</i>'+a[3]+'</button>').join('');
 $('#homeApps').onclick=e=>{const b=e.target.closest('.appb');if(!b)return;const k=b.dataset.app;
   if(k==='ai')aiOpen(true);else if(k==='xlsx')$('#sExp').click();else go(k)};
@@ -2313,6 +2349,60 @@ async function makeSampleClubs(){
   if(mem.length)await putMany('clubMembers',mem,m);
   say(m,'Đã tạo 5 câu lạc bộ mẫu'+(mem.length?' với '+mem.length+' thành viên':'')+'.',true);
 }
+  // ===== KHEN THƯỞNG (Google Sheets: KhenThuong) =====
+const REWARD_LEVELS=[['Tuyên dương','🌟','t-o'],['Giấy khen','📜','t-b'],['Bằng khen','🏅','t-g'],['Phần thưởng','🎁','t-p'],['Khác','🎯','t-x']];
+const levelOf=l=>REWARD_LEVELS.find(x=>x[0]===l)||REWARD_LEVELS[REWARD_LEVELS.length-1];
+let rewardApiOk=true;
+$('#rl').innerHTML=REWARD_LEVELS.map(l=>'<option>'+esc(l[0])+'</option>').join('');
+$('#rwf').innerHTML='<option value="">Mọi hình thức</option>'+REWARD_LEVELS.map(l=>'<option>'+esc(l[0])+'</option>').join('');
+$('#rd').value=today();
+
+let _rwl='';
+function fillRewardStuList(){
+  const c=normCls($('#rcl').value),h=c?inClass(c).map(s=>'<option value="'+esc(s.name)+'">').join(''):'';
+  if(h!==_rwl){$('#rwStuList').innerHTML=h;_rwl=h}
+}
+$('#rcl').addEventListener('input',fillRewardStuList);
+$('#rcl').addEventListener('change',()=>{$('#rcl').value=normCls($('#rcl').value);fillRewardStuList()});
+
+function renderRewards(){
+  if(!$('#rwList'))return;
+  const R=data.rewards,[wf,wt]=weekRange(today());
+  $('#rwWarn').hidden=rewardApiOk;
+  if(!rewardApiOk)$('#rwWarn').innerHTML='⚠️ Google Sheets chưa có phần Khen thưởng: hãy dán <b>Code.gs</b> mới vào Apps Script rồi triển khai <b>phiên bản mới</b>.';
+  const wk=R.filter(x=>x.date>=wf&&x.date<=wt);
+  $('#rwStats').innerHTML=statTile('🏅','t-o',R.length,'Lượt khen thưởng')+statTile('📅','t-p',wk.length,'Khen thưởng tuần này')+
+    statTile('🎓','t-g',new Set(R.filter(x=>x.name).map(x=>x.cls+'|'+keyName(x.name))).size,'Học sinh được khen')+statTile('🏫','t-b',new Set(R.map(x=>x.cls)).size,'Lớp có khen thưởng');
+  const nb=$('#nbReward');nb.hidden=!wk.length;nb.textContent=wk.length;
+  const q=keyName($('#rwq').value),f=$('#rwf').value;
+  const l=R.filter(x=>(!f||x.level===f)&&(!q||keyName(x.name+' '+x.cls+' '+x.content).includes(q)))
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  $('#rwSum').textContent=l.length+'/'+R.length+' lượt';
+  const box=$('#rwList');
+  box.innerHTML=l.length?'<table class="tb"><thead><tr><th>Ngày</th><th>Học sinh</th><th>Lớp</th><th>Hình thức</th><th class="hm">Nội dung</th><th class="hm">Người ghi</th><th></th></tr></thead><tbody>'+
+    l.slice(0,400).map(x=>{const lv=levelOf(x.level);
+      return '<tr><td class="nw">'+vdate(x.date)+'</td><td><b>'+(x.name?esc(x.name):'Cả lớp')+'</b><small class="sm-only">'+esc(x.content)+'</small></td><td class="nw">'+esc(x.cls)+'</td><td>'+pill(lv[1]+' '+(x.level||'Khác'),lv[2])+'</td><td class="hm">'+esc(x.content)+'</td><td class="hm">'+esc(x.by||'')+'</td>'+actBtns(x.id)+'</tr>'}).join('')+'</tbody></table>'
+    :'<div class="empty">'+(R.length?'Không có khen thưởng nào khớp bộ lọc.':'Chưa có khen thưởng nào. Ghi khen thưởng đầu tiên ở khung bên cạnh.')+'</div>';
+  bindRows(box,'rewards',x=>'khen thưởng '+(x.name||'lớp '+x.cls)+' ('+x.cls+')',x=>startEdit('rewards',x));
+}
+$('#rwq').oninput=$('#rwf').onchange=renderRewards;
+
+$('#rwForm').onsubmit=async e=>{
+  e.preventDefault();const m=$('#rwMsg');
+  const date=$('#rd').value,cls=normCls($('#rcl').value),name=$('#rn').value.trim()?titleName($('#rn').value):'',content=$('#rc').value.trim();
+  if(!date||!cls){say(m,'Vui lòng nhập ngày và lớp.');return}
+  if(!CLS_RE.test(cls)){say(m,'Nhập lớp đúng dạng, VD: 9/9 hoặc 8A1.');return}
+  if(!content){say(m,'Vui lòng nhập nội dung khen thưởng.');$('#rc').focus();return}
+  const ed=editing.rewards,obj={id:Date.now(),date,cls,name,level:$('#rl').value,content,by:ed?ed.by:who()};
+  const who_=name||'lớp '+cls;
+  if(ed){if(await replaceItem('rewards',ed.id,obj,m)){exitEdit('rewards');say(m,'Đã cập nhật khen thưởng cho '+who_+'.',true)}return}
+  if(await put('rewards',obj,m)){
+    $('#rn').value='';$('#rc').value='';say(m,'Đã ghi khen thưởng cho '+who_+(useApi?' (đã lưu lên Google Sheets).':'.'),true);
+  }
+};
+$('#rwExp').onclick=()=>dlXlsx([['Ngày','Lớp','Học sinh','Hình thức','Nội dung','Người ghi']].concat(
+  data.rewards.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(x=>[vdate(x.date),x.cls,x.name||'Cả lớp',x.level||'',x.content||'',x.by||''])),
+  [12,9,28,16,50,18],'Khen thưởng','khen-thuong-'+today()+'.xlsx');
 // ===== NÂNG CẤP TÀI KHOẢN =====
 const PLANS=[
   {id:'trial',ic:'🌱',name:'Trải nghiệm',price:'Miễn phí',per:'',limit:'Dùng thử 30 ngày',
